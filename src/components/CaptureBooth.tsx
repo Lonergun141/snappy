@@ -67,6 +67,8 @@ export function CaptureBooth({
   }, [wardrobe]);
 
   const dressed = !!(wardrobe.hat || wardrobe.eyes || wardrobe.extra || wardrobe.soft);
+  const wearingProps = !!(wardrobe.hat || wardrobe.eyes || wardrobe.extra);
+  const fitting = wearingProps && (tracker === "idle" || tracker === "loading");
   const live = phase === "ready" || phase === "shooting" || phase === "review" || phase === "sending";
   useEffect(() => {
     if (!(dressed || live) || tracker !== "idle") return;
@@ -222,7 +224,7 @@ export function CaptureBooth({
   const startRef = useRef(() => {});
   useEffect(() => {
     startRef.current = () => {
-      if (phase === "ready") void shoot([0, 1, 2]);
+      if (phase === "ready" && !fitting) void shoot([0, 1, 2]);
     };
   });
   useEffect(() => {
@@ -306,8 +308,8 @@ export function CaptureBooth({
       )}
       {phase === "ready" && (
         <div className="flex w-full flex-col items-center gap-2 sm:w-auto">
-          <Button onClick={() => shoot([0, 1, 2])} className="w-full sm:w-auto sm:min-w-[220px]">
-            Start the count
+          <Button onClick={() => shoot([0, 1, 2])} disabled={fitting} className="w-full sm:w-auto sm:min-w-[220px]">
+            {fitting ? "Fitting the wardrobe…" : "Start the count"}
           </Button>
           {fullReshoot && <TextAction onClick={keepOld}>Keep the old frames</TextAction>}
         </div>
@@ -320,7 +322,7 @@ export function CaptureBooth({
       {reviewing && (
         <div className="flex w-full flex-col items-center gap-2 sm:w-auto">
           <div className="flex w-full gap-2 sm:w-auto">
-            <Button variant="paper" onClick={() => shoot([selected])} disabled={phase === "sending"} className="flex-1 px-4 sm:flex-none">
+            <Button variant="paper" onClick={() => shoot([selected])} disabled={phase === "sending" || fitting} className="flex-1 px-4 sm:flex-none">
               Retake frame {["I", "II", "III"][selected]}
             </Button>
             <Button onClick={submit} disabled={phase === "sending"} className="flex-1 px-4 sm:flex-none sm:min-w-[200px]">
@@ -431,6 +433,19 @@ export function CaptureBooth({
                     </motion.div>
                   )}
                 </AnimatePresence>
+
+                {live && !reviewing && (fitting || (wearingProps && tracker === "ready" && faceCount === 0) || (wearingProps && tracker === "failed")) && (
+                  <div className="pointer-events-none absolute inset-x-0 bottom-3 flex justify-center px-3" aria-live="polite">
+                    <span className="flex items-center gap-2 bg-paper px-3 py-1.5 text-center text-[12px] font-semibold uppercase tracking-[0.14em] shadow-[inset_0_0_0_1px_var(--color-ink)]">
+                      {fitting && <span aria-hidden className="size-2 animate-pulse rounded-full bg-mustard ring-1 ring-ink" />}
+                      {fitting
+                        ? "Fitting the wardrobe…"
+                        : tracker === "failed"
+                          ? "Props couldn’t load. Pick one again to retry."
+                          : "Looking for your face…"}
+                    </span>
+                  </div>
+                )}
 
                 {live && (
                   <div className="absolute inset-x-2 top-2 flex items-center justify-between text-[11px] font-semibold uppercase tracking-[0.16em] sm:inset-x-3 sm:top-3">
