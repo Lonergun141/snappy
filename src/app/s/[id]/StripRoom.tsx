@@ -130,7 +130,10 @@ function Letter({ strip, onReply }: { strip: Strip; onReply: () => void }) {
       <p className="mx-auto mt-3 max-w-[440px] text-center text-[17px] text-ink-2">
         They posted the first half of a photobooth strip. The second half is yours.
       </p>
-      <div className="mt-5 grid w-full items-center gap-6">
+      <div className="mt-5 grid w-full items-center gap-6 lg:grid-cols-[1fr_auto_1fr] lg:gap-10">
+        <div className="order-first flex justify-center lg:justify-end">
+          {strip.hostNote && <NoteCard by={strip.hostName ? `From ${strip.hostName}` : "From the first half"} note={strip.hostNote} className="w-full max-w-[300px] -rotate-[1.5deg]" />}
+        </div>
         <PresentedStrip
           to={strip.hostName ? `To ${strip.hostName}'s other half` : "To the other half"}
           from={strip.hostName ? `From ${strip.hostName}` : "From the first half"}
@@ -146,8 +149,12 @@ function Letter({ strip, onReply }: { strip: Strip; onReply: () => void }) {
             />
           }
         />
-        <div className="order-first flex justify-center">
-          {strip.hostNote && <NoteCard by={strip.hostName ? `From ${strip.hostName}` : "From the first half"} note={strip.hostNote} className="w-full max-w-[300px] rotate-[1.5deg]" />}
+        {/* the note's mirror on the other flank: the bureau's return slip */}
+        <div className="hidden justify-start lg:flex">
+          <figure className="w-full max-w-[300px] rotate-[1.5deg] bg-paper px-5 py-4 text-center shadow-[inset_0_0_0_1.5px_var(--color-ink),inset_0_0_0_5px_var(--color-paper),inset_0_0_0_6px_var(--color-ink),0_14px_24px_-20px_rgb(92_31_43/0.7)]">
+            <p className="text-[13px] font-semibold uppercase tracking-[0.2em]">Return postage paid</p>
+            <p className="mt-1.5 text-[15px] leading-[1.45] text-ink-2">Reply whenever you like. The strip waits.</p>
+          </figure>
         </div>
       </div>
       <div className="fixed inset-x-0 bottom-0 z-40 border-t-[1.5px] border-ink bg-post px-4 pb-[max(14px,env(safe-area-inset-bottom))] pt-3 text-center lg:static lg:mt-6 lg:border-0 lg:bg-transparent lg:p-0">

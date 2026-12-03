@@ -26,6 +26,12 @@
   --ease-out-expo: cubic-bezier(0.16, 1, 0.3, 1);
 }
 
+html,
+body {
+  /* postmarks may overhang the strip, never the screen */
+  overflow-x: clip;
+}
+
 html {
   background: var(--color-post);
   color: var(--color-ink);

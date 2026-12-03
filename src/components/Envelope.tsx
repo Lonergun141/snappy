@@ -84,11 +84,11 @@ export function Envelope({
  */
 export function PresentedStrip({ strip, to, from }: { strip: ReactNode; to?: ReactNode; from?: ReactNode }) {
   return (
-    <div className="relative mx-auto w-[min(92vw,520px,54svh)] [container-type:inline-size]">
-      <div className="absolute inset-x-[14%] bottom-0 h-[46cqw]">
+    <div className="relative mx-auto w-[min(92vw,520px,44svh)] [container-type:inline-size]">
+      <div className="absolute inset-x-[14%] bottom-0 h-[40cqw]">
         <EnvelopeFront to={to} from={from} bare />
       </div>
-      <div className="relative z-10 flex justify-center pb-[30cqw]">{strip}</div>
+      <div className="relative z-10 flex justify-center pb-[24cqw]">{strip}</div>
     </div>
   );
 }

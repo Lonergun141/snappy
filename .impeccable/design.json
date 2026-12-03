@@ -1,0 +1,144 @@
+{
+  "schemaVersion": 2,
+  "generatedAt": "2026-12-03T13:40:00Z",
+  "title": "Design System: Snappy, The Correspondence Bureau",
+  "extensions": {
+    "colorMeta": {
+      "post": { "role": "neutral", "displayName": "Postal Pink", "canonical": "#f2c6c2", "tonalRamp": ["#4a2422", "#6e3a37", "#94524e", "#bb7470", "#d99d98", "#eab3ae", "#f2c6c2", "#f9e1de"] },
+      "post-2": { "role": "neutral", "displayName": "Postal Pink, Deep", "canonical": "#eab3ae", "tonalRamp": ["#4a2422", "#6e3a37", "#94524e", "#bb7470", "#d99d98", "#eab3ae", "#f2c6c2", "#f9e1de"] },
+      "ink": { "role": "primary", "displayName": "Burgundy Ink", "canonical": "#5c1f2b", "tonalRamp": ["#2a0c12", "#3f141d", "#5c1f2b", "#7a3a44", "#9a5a63", "#bb8088", "#d9aab0", "#f1d8db"] },
+      "ink-2": { "role": "primary", "displayName": "Burgundy Ink, Secondary", "canonical": "#7a3a44", "tonalRamp": ["#2a0c12", "#3f141d", "#5c1f2b", "#7a3a44", "#9a5a63", "#bb8088", "#d9aab0", "#f1d8db"] },
+      "mustard": { "role": "secondary", "displayName": "Stamp Mustard", "canonical": "#e3b04b", "tonalRamp": ["#4a3510", "#6e4f18", "#946b22", "#bb8a2e", "#d39b2f", "#e3b04b", "#ebbd5d", "#f6e1b0"] },
+      "air": { "role": "tertiary", "displayName": "Airmail Blue", "canonical": "#9cc3d5", "tonalRamp": ["#1c3540", "#2b4f60", "#3d6c82", "#5a8ea6", "#7fb0c7", "#9cc3d5", "#bcd8e5", "#e1eef4"] },
+      "air-2": { "role": "tertiary", "displayName": "Airmail Blue, Deep", "canonical": "#7fb0c7", "tonalRamp": ["#1c3540", "#2b4f60", "#3d6c82", "#5a8ea6", "#7fb0c7", "#9cc3d5", "#bcd8e5", "#e1eef4"] },
+      "paper": { "role": "neutral", "displayName": "Letter Paper", "canonical": "#fbf3e6", "tonalRamp": ["#4a4232", "#6e6450", "#948870", "#bbae94", "#dccfb6", "#f3e6d0", "#fbf3e6", "#fffaf2"] },
+      "paper-2": { "role": "neutral", "displayName": "Letter Paper, Back", "canonical": "#f3e6d0", "tonalRamp": ["#4a4232", "#6e6450", "#948870", "#bbae94", "#dccfb6", "#f3e6d0", "#fbf3e6", "#fffaf2"] },
+      "strip-white": { "role": "neutral", "displayName": "Strip Stock", "canonical": "#fffaf2", "tonalRamp": ["#4a4232", "#6e6450", "#948870", "#bbae94", "#dccfb6", "#f3e6d0", "#fbf3e6", "#fffaf2"] },
+      "mint": { "role": "tertiary", "displayName": "Wall Mint (illustration only)", "canonical": "#bfd8c4", "tonalRamp": ["#22362a", "#344f3e", "#4a6c56", "#678c73", "#8eb197", "#acc9b2", "#bfd8c4", "#e2efe5"] }
+    },
+    "typographyMeta": {
+      "display": { "displayName": "Display", "purpose": "The landing's mirrored flank headline only." },
+      "headline": { "displayName": "Title Card", "purpose": "Centred uppercase section and page headings between double or perforated rules." },
+      "title": { "displayName": "Service Title", "purpose": "Uppercase sub-headings: timetable services, Particulars." },
+      "body": { "displayName": "Body", "purpose": "Running text in ink-2, 16-17px, never below 16px in inputs." },
+      "label": { "displayName": "Label", "purpose": "11-13px uppercase tracked labels; 11px is the floor for any functional text." },
+      "hand": { "displayName": "Hand (Caveat)", "purpose": "Only what people write: notes, addressees, placeholders of notes." }
+    },
+    "shadows": [
+      { "name": "paper-rest", "value": "0 16px 28px -14px rgb(92 31 43 / 0.5), 0 2px 6px -2px rgb(92 31 43 / 0.25)", "purpose": "Strip stock and envelopes resting on the pink ground." },
+      { "name": "notice", "value": "0 24px 40px -28px rgb(92 31 43 / 0.55)", "purpose": "Framed paper notices (regulations, particulars, address card)." },
+      { "name": "note-card", "value": "inset 0 0 0 1.5px #5c1f2b, 0 14px 24px -20px rgb(92 31 43 / 0.7)", "purpose": "Handwritten note cards and the return-postage slip." },
+      { "name": "cabinet", "value": "inset 0 0 0 2px #5c1f2b, inset 0 3px 0 2px rgb(255 255 255 / 0.35), 0 24px 40px -20px rgb(92 31 43 / 0.45)", "purpose": "The booth cabinet only." }
+    ],
+    "motion": [
+      { "name": "ease-out-expo", "value": "cubic-bezier(0.16, 1, 0.3, 1)", "purpose": "Every authored entrance and state change." },
+      { "name": "frame-develop", "value": "900ms ease-out-expo, brightness 2.2 to 1", "purpose": "A captured frame developing into its strip cell." },
+      { "name": "second-half-arrives", "value": "3 frames at 850ms intervals, starting 1.1s after the envelope is 60% in view", "purpose": "Landing demonstration; never on mount." },
+      { "name": "posting-sequence", "value": "~3.2s GSAP timeline: strip slides in, flap folds (scaleY -1), postmark lands, envelope rises off-screen", "purpose": "Signature interaction after Post my half; skipped under reduced motion." },
+      { "name": "screen-flash", "value": "white overlay at 0.92 for 90ms, then 550ms fade", "purpose": "Functional fill light at the shutter; never decorative." }
+    ],
+    "breakpoints": [
+      { "name": "phone-base", "value": "390px", "note": "iPhone 12-14; fold verified at 390x844 and Safari's visible 390x664" },
+      { "name": "sm", "value": "640px" },
+      { "name": "lg", "value": "1024px", "note": "Triptych and mirrored flanks begin here; below it, fixed bottom action bars" }
+    ]
+  },
+  "components": [
+    {
+      "name": "Plaque Button (primary)",
+      "kind": "button",
+      "refersTo": "plaque",
+      "description": "The one primary action per view: a mustard stamp with a perforated edge and a double ink rule inside.",
+      "html": "<button class=\"ds-plaque\">POST YOUR HALF</button>",
+      "css": ".ds-plaque{--r:4px;display:inline-flex;align-items:center;justify-content:center;min-height:56px;padding:0 36px;background:#e3b04b;color:#5c1f2b;font:600 15px/1 Jost,Futura,sans-serif;letter-spacing:.14em;text-transform:uppercase;border:0;cursor:pointer;box-shadow:inset 0 0 0 7px #e3b04b,inset 0 0 0 8.5px #5c1f2b,inset 0 0 0 11px #e3b04b,inset 0 0 0 12px #5c1f2b;-webkit-mask:linear-gradient(#000 0 0) center/calc(100% - 8px) calc(100% - 8px) no-repeat,radial-gradient(circle,#0000 2.48px,#000 3.1px) -4px -4px/8px 8px round;mask:linear-gradient(#000 0 0) center/calc(100% - 8px) calc(100% - 8px) no-repeat,radial-gradient(circle,#0000 2.48px,#000 3.1px) -4px -4px/8px 8px round;transition:transform .25s cubic-bezier(.16,1,.3,1),background-color .2s}.ds-plaque:hover{background:#ebbd5d;transform:translateY(-1px)}.ds-plaque:active{transform:translateY(1px) scale(.985)}.ds-plaque:focus-visible{outline:2px solid #5c1f2b;outline-offset:4px}"
+    },
+    {
+      "name": "Plaque Button (paper)",
+      "kind": "button",
+      "refersTo": "plaque-paper",
+      "description": "Secondary actions beside a primary: letter paper, perforated, one ink rule.",
+      "html": "<button class=\"ds-plaque-paper\">RETAKE FRAME II</button>",
+      "css": ".ds-plaque-paper{display:inline-flex;align-items:center;justify-content:center;min-height:56px;padding:0 36px;background:#fbf3e6;color:#5c1f2b;font:600 15px/1 Jost,Futura,sans-serif;letter-spacing:.14em;text-transform:uppercase;border:0;cursor:pointer;box-shadow:inset 0 0 0 7px #fbf3e6,inset 0 0 0 8.5px #5c1f2b;-webkit-mask:linear-gradient(#000 0 0) center/calc(100% - 8px) calc(100% - 8px) no-repeat,radial-gradient(circle,#0000 2.48px,#000 3.1px) -4px -4px/8px 8px round;mask:linear-gradient(#000 0 0) center/calc(100% - 8px) calc(100% - 8px) no-repeat,radial-gradient(circle,#0000 2.48px,#000 3.1px) -4px -4px/8px 8px round}.ds-plaque-paper:hover{background:#fff8ee}.ds-plaque-paper:focus-visible{outline:2px solid #5c1f2b;outline-offset:4px}"
+    },
+    {
+      "name": "Text Action",
+      "kind": "button",
+      "refersTo": "text-action",
+      "description": "Quiet, reversible or secondary choices (Retake all three, Keep the old frames). 44px tall target.",
+      "html": "<button class=\"ds-text-action\">Retake all three</button>",
+      "css": ".ds-text-action{min-height:44px;padding:0 8px;background:none;border:0;color:#5c1f2b;font:500 15px Jost,Futura,sans-serif;letter-spacing:.02em;text-decoration:underline;text-decoration-color:rgb(92 31 43/.4);text-underline-offset:.25em;cursor:pointer}.ds-text-action:hover{text-decoration-color:#5c1f2b}.ds-text-action:focus-visible{outline:2px solid #5c1f2b;outline-offset:4px}"
+    },
+    {
+      "name": "Ruled Text Field",
+      "kind": "input",
+      "refersTo": "particulars-input",
+      "description": "Particulars fields: a single ink underline on letter paper; 16px minimum so iOS never zooms.",
+      "html": "<label class=\"ds-label\">YOUR FIRST NAME</label><input class=\"ds-input\" placeholder=\"e.g. Mia\">",
+      "css": ".ds-label{display:block;font:600 12px Jost,Futura,sans-serif;letter-spacing:.18em;color:#5c1f2b}.ds-input{margin-top:6px;height:44px;width:100%;background:transparent;border:0;border-bottom:1.5px solid #5c1f2b;padding:0 4px;font:400 17px Jost,Futura,sans-serif;color:#5c1f2b;outline:none}.ds-input::placeholder{color:#84434d}.ds-input:focus-visible{background:rgb(255 255 255/.6)}"
+    },
+    {
+      "name": "Film Chip",
+      "kind": "chip",
+      "refersTo": "film-radio",
+      "description": "Two-option film choice; the chosen option fills ink.",
+      "html": "<div class=\"ds-chips\"><button class=\"ds-chip ds-chip-on\">COLOUR</button><button class=\"ds-chip\">B &amp; W</button></div>",
+      "css": ".ds-chips{display:grid;grid-template-columns:1fr 1fr;gap:12px}.ds-chip{min-height:44px;padding:0 12px;background:transparent;border:0;box-shadow:inset 0 0 0 1.5px #5c1f2b;color:#5c1f2b;font:600 12px Jost,Futura,sans-serif;letter-spacing:.12em;white-space:nowrap;cursor:pointer}.ds-chip:hover{background:rgb(255 255 255/.6)}.ds-chip-on{background:#5c1f2b;color:#fbf3e6}"
+    },
+    {
+      "name": "Symmetric Header",
+      "kind": "nav",
+      "refersTo": "header",
+      "description": "A link at each end, emblem and wordmark dead centre, perforated rule beneath.",
+      "html": "<header class=\"ds-header\"><a class=\"ds-nav\">HOW IT WORKS</a><span class=\"ds-mark\">SNAPPY<small>CORRESPONDENCE BUREAU</small></span><a class=\"ds-nav\">POST YOUR HALF</a></header>",
+      "css": ".ds-header{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;padding-bottom:16px;background-image:radial-gradient(circle,#5c1f2b 1.6px,transparent 2px);background-size:12px 6px;background-repeat:repeat-x;background-position:bottom}.ds-nav{min-height:44px;display:inline-flex;align-items:center;font:600 13px Jost,Futura,sans-serif;letter-spacing:.18em;color:#5c1f2b;text-decoration:none}.ds-nav:last-child{justify-self:end}.ds-nav:hover{text-decoration:underline;text-underline-offset:.4em}.ds-mark{display:flex;flex-direction:column;align-items:center;font:700 24px/1 Jost,Futura,sans-serif;letter-spacing:.28em;color:#5c1f2b}.ds-mark small{margin-top:4px;font:500 11px Jost,Futura,sans-serif;letter-spacing:.24em;color:#7a3a44}"
+    },
+    {
+      "name": "Note Card",
+      "kind": "card",
+      "refersTo": "note-card",
+      "description": "What a person wrote, in their hand, on a slightly tilted paper card with a byline.",
+      "html": "<figure class=\"ds-note\"><blockquote>Your turn. Wear the hat.</blockquote><figcaption>FROM MIA</figcaption></figure>",
+      "css": ".ds-note{margin:0;max-width:300px;padding:16px 20px;background:#fbf3e6;text-align:center;transform:rotate(-1.5deg);box-shadow:inset 0 0 0 1.5px #5c1f2b,0 14px 24px -20px rgb(92 31 43/.7)}.ds-note blockquote{margin:0;font:700 26px/1.15 Caveat,cursive;color:#5c1f2b;text-wrap:balance}.ds-note figcaption{margin-top:8px;font:600 11px Jost,Futura,sans-serif;letter-spacing:.22em;color:#7a3a44}"
+    },
+    {
+      "name": "Strip Frame (stamp)",
+      "kind": "custom",
+      "refersTo": "strip-cell",
+      "description": "One 4:3 frame of the strip, cut with a 3px perforated edge; pending frames are dashed.",
+      "html": "<div class=\"ds-strip\"><div class=\"ds-frame\"></div><div class=\"ds-frame ds-pending\"></div></div>",
+      "css": ".ds-strip{display:grid;grid-template-columns:1fr 1fr;gap:10px;width:240px;padding:12px;background:#fffaf2;box-shadow:0 16px 28px -14px rgb(92 31 43/.5)}.ds-frame{aspect-ratio:4/3;background:linear-gradient(#bfd8c4,#acc9b2);-webkit-mask:linear-gradient(#000 0 0) center/calc(100% - 6px) calc(100% - 6px) no-repeat,radial-gradient(circle,#0000 1.86px,#000 2.46px) -3px -3px/6px 6px round;mask:linear-gradient(#000 0 0) center/calc(100% - 6px) calc(100% - 6px) no-repeat,radial-gradient(circle,#0000 1.86px,#000 2.46px) -3px -3px/6px 6px round}.ds-pending{-webkit-mask:none;mask:none;background:#fbf3e6 repeating-linear-gradient(-45deg,transparent 0 7px,rgb(92 31 43/.06) 7px 8px);outline:1.5px dashed rgb(92 31 43/.55);outline-offset:-5px}"
+    }
+  ],
+  "narrative": {
+    "northStar": "The Snappy Correspondence Bureau",
+    "overview": "A photobooth run like a tiny, fastidious postal service. Each person's half is posted like a letter; the finished strip is the reply that completes it. The page is drenched in postal pink with burgundy ink for every word and line, mustard for stamps and the one primary plaque, airmail blue for the booth and the chevrons, and letter paper only on objects. Everything sits on one centre axis, title cards are set in Futura-family caps between rules, and perforation is the structural device: it divides sections, cuts buttons and turns every frame into a stamp.",
+    "keyCharacteristics": [
+      "Drenched pink ground; paper reserved for objects (envelopes, strips, notices, notes).",
+      "Strict centre-axis symmetry: mirrored headline flanks, triptychs, notes balanced either side of the strip.",
+      "Perforation as grid: perforated rules, stamp-edged plaques, stamp-cut frames.",
+      "Postmarks mark what is committed; dashed slots mark what is pending.",
+      "Deadpan, in-world copy: title cards, a timetable, regulations, a return slip.",
+      "One signature motion: posting seals the half into an envelope and sends it off."
+    ],
+    "rules": [
+      { "name": "One Axis", "body": "Every view is composed about the vertical centre line; if one flank holds something, the other holds its mirror.", "section": "layout" },
+      { "name": "Ink Carries Words", "body": "All type is burgundy ink or ink-2; mustard, blue and pink never carry text below AA contrast.", "section": "colors" },
+      { "name": "Hand Is for People", "body": "Caveat appears only for what a person wrote: notes, addressees, note placeholders.", "section": "typography" },
+      { "name": "The Strip Is the Souvenir", "body": "Where the strip is presented, it is the largest object on the page, standing on its envelope.", "section": "layout" },
+      { "name": "Eleven Is the Floor", "body": "No functional text below 11px; inputs at 16px or more so iOS never zooms.", "section": "typography" }
+    ],
+    "dos": [
+      "Do divide sections with the perforated rule or a double rule.",
+      "Do give each view exactly one mustard plaque; secondary actions are paper plaques or text actions.",
+      "Do keep illustrative portraits drawn and clearly illustrative.",
+      "Do pin the primary action to a bottom bar on phones for capture and letter views."
+    ],
+    "donts": [
+      "Don't round corners on buttons, cards, inputs or frames.",
+      "Don't use hard offset or coloured block shadows.",
+      "Don't add stickers, eyebrow labels above headings, or a camera-app hero.",
+      "Don't put letter paper on the page ground.",
+      "Don't start a reshoot without the person pressing Start."
+    ]
+  }
+}
