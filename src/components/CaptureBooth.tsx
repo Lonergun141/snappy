@@ -8,6 +8,9 @@ import { StripView } from "./StripView";
 import { Button, TextAction } from "./ui";
 import { beep, grabFrame, inAppBrowserName, shutter, toMono, unlockAudio, wait } from "@/lib/booth";
 import type { Particulars, StripFilter } from "@/lib/strips";
+import { detectFaces, loadFaceTracker, type Face } from "@/lib/faces";
+import { BARE, drawScene, makeBuffers, preloadArt, type Wardrobe } from "@/lib/render";
+import { WardrobeTray } from "./WardrobeTray";
 
 type Phase = "idle" | "starting" | "blocked" | "ready" | "shooting" | "review" | "sending";
 
@@ -49,7 +52,34 @@ export function CaptureBooth({
   const [note, setNote] = useState("");
   const [announce, setAnnounce] = useState("");
   const [fullReshoot, setFullReshoot] = useState(false);
+  const [wardrobe, setWardrobe] = useState<Wardrobe>(BARE);
+  const [tracker, setTracker] = useState<"idle" | "loading" | "ready" | "failed">("idle");
+  const [faceCount, setFaceCount] = useState(0);
   const inApp = useInApp();
+
+  // The viewfinder is drawn, not shown raw: camera, soft focus, then props.
+  const preview = useRef<HTMLCanvasElement>(null);
+  const faces = useRef<Face[]>([]);
+  const wardrobeRef = useRef(wardrobe);
+  const trackerRef = useRef<Awaited<ReturnType<typeof loadFaceTracker>> | null>(null);
+  useEffect(() => {
+    wardrobeRef.current = wardrobe;
+  }, [wardrobe]);
+
+  const dressed = !!(wardrobe.hat || wardrobe.eyes || wardrobe.extra || wardrobe.soft);
+  const live = phase === "ready" || phase === "shooting" || phase === "review" || phase === "sending";
+  useEffect(() => {
+    if (!(dressed || live) || tracker !== "idle") return;
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- start loading the tracker on first use
+    setTracker("loading");
+    preloadArt();
+    loadFaceTracker()
+      .then((t) => {
+        trackerRef.current = t;
+        setTracker("ready");
+      })
+      .catch(() => setTracker("failed"));
+  }, [dressed, live, tracker]);
 
   const soundRef = useRef(sound);
   useEffect(() => {
@@ -122,7 +152,7 @@ export function CaptureBooth({
         setPhase("idle");
         return;
       }
-      const shot = grabFrame(v); // colour; black and white is applied when posting
+      const shot = grabFrame(v, faces.current, wardrobeRef.current); // colour; black and white is applied when posting
       gsap.to(flash.current, { opacity: 0, duration: 0.55, ease: "power2.out" });
       setFrames((f) => f.map((x, j) => (j === i ? shot : x)));
       setSelected(i);
@@ -209,7 +239,30 @@ export function CaptureBooth({
     return () => window.removeEventListener("keydown", onKey);
   }, [phase, cancel]);
 
-  const live = phase === "ready" || phase === "shooting" || phase === "review" || phase === "sending";
+
+  useEffect(() => {
+    if (!live) return;
+    const canvas = preview.current;
+    const v = video.current;
+    if (!canvas || !v) return;
+    const ctx = canvas.getContext("2d")!;
+    const buf = makeBuffers();
+    let raf = 0;
+    let seen = -1;
+    const loop = () => {
+      raf = requestAnimationFrame(loop);
+      const w = wardrobeRef.current;
+      const needFaces = !!(w.hat || w.eyes || w.extra || w.soft) && trackerRef.current;
+      faces.current = needFaces ? detectFaces(trackerRef.current!, v) : [];
+      if (faces.current.length !== seen) {
+        seen = faces.current.length;
+        setFaceCount(seen);
+      }
+      drawScene(ctx, v, faces.current, w, canvas.width, canvas.height, buf);
+    };
+    loop();
+    return () => cancelAnimationFrame(raf);
+  }, [live]);
   const reviewing = phase === "review" || phase === "sending";
   const mySide = mode === "host" ? "left" : "right";
   const me = name.trim() || "You";
@@ -311,12 +364,14 @@ export function CaptureBooth({
             placard={mode === "host" ? "The First Half" : "The Second Half"}
             face={
               <div className="relative aspect-[4/3] w-full">
-                <video
-                  ref={video}
-                  playsInline
-                  muted
+                <video ref={video} playsInline muted aria-hidden className="pointer-events-none absolute inset-0 size-full opacity-0" />
+                <canvas
+                  ref={preview}
+                  width={800}
+                  height={600}
+                  role="img"
                   aria-label="Live camera preview"
-                  className="absolute inset-0 size-full -scale-x-100 object-cover transition-[filter,opacity] duration-500"
+                  className="absolute inset-0 size-full transition-[filter,opacity] duration-500"
                   style={{
                     filter: filter === "mono" ? "grayscale(1) contrast(1.14)" : "contrast(0.92) brightness(1.06) saturate(1.08)",
                     opacity: live ? 1 : 0,
@@ -399,6 +454,26 @@ export function CaptureBooth({
               </div>
             }
           />
+
+          {live && (
+            <WardrobeTray
+              value={wardrobe}
+              onChange={(update) => {
+                if (tracker === "failed") setTracker("idle"); // picking again retries the download
+                setWardrobe(update);
+              }}
+              disabled={phase === "shooting" || phase === "sending"}
+              status={
+                tracker === "loading" && dressed
+                  ? "Fetching the wardrobe…"
+                  : tracker === "failed" && dressed
+                    ? "The wardrobe couldn’t load. Check your connection and pick again."
+                    : tracker === "ready" && dressed && faceCount === 0
+                      ? "Step into the frame so the props can find you."
+                      : ""
+              }
+            />
+          )}
 
           {error && (
             <p role="alert" className="mt-5 max-w-[460px] bg-paper px-4 py-3 text-center text-[15px] shadow-[inset_0_0_0_1.5px_var(--color-ink)]">

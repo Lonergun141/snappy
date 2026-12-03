@@ -243,6 +243,9 @@ Letter paper inside a red-and-blue airmail chevron border, a faint flap fold lin
 ### The Booth (signature)
 A symmetric front elevation: airmail-blue cabinet outlined in ink, two lamps that glow on and flash as fill light, the live viewfinder dead centre in a paper-and-ink mat, a mustard placard and a dark print slot beneath. The countdown is a lens ring with cross-hairs and a large paper numeral.
 
+### Wardrobe (props and soft focus)
+A tray under the booth titled "Wardrobe": 60px perforated stamp tiles, each with its prop drawn in the bureau's hand (ink outlines, flat palette fills) and an 11px caps label. Groups, divided by hairline rules: Soft focus; hats (Bowler, Beret, Flowers); eyewear (Shades, Hearts); extras (Moustache, Blush); then Bare to clear. One prop per group; the chosen tile turns mustard with an inner ink ring. On phones the tray is one horizontal swipe row. Props are placed from on-device face landmarks (up to two faces), drawn into the live viewfinder canvas and burned into captured frames, so the strip prints exactly what the viewfinder showed. Soft focus blurs and warms skin inside the face outline only; eyes, brows and lips stay sharp.
+
 ### Note Card
 A letter-paper card with a 1.5px ink inset line and a soft shadow, the note in 26px Caveat, the sender in 11px caps beneath, tilted 1.5 degrees.
 

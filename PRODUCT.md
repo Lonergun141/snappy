@@ -33,6 +33,7 @@ Live photobooth apps make both people join at the same moment. This one does not
 - Two films today: a colour film and black-and-white (`color` / `mono` in the data).
 - Strips are visible to anyone with the link and are kept indefinitely (confirmed rule).
 - No accounts, no sign-up. Camera access is required; a blocked-camera state exists.
+- Wardrobe: face-tracked props (hats, eyewear, moustache, blush) and a soft-focus beauty filter, printed into the frames. Tracking runs on the device (MediaPipe Face Landmarker); its WASM runtime (jsDelivr) and model (Google storage, ~3.7 MB) are fetched once per browser, starting when the camera turns on. No video leaves the device for this.
 - Dev server runs on port 3003 (3000 and 3001 are used by other projects on this machine).
 
 ## Brand Commitments

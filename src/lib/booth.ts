@@ -1,30 +1,21 @@
 "use client";
 
+import type { Face } from "./faces";
+import { BARE, drawScene, makeBuffers, type Wardrobe } from "./render";
+
 export const FRAME_W = 960;
 export const FRAME_H = 720; // 4:3, the cell shape of a classic strip
 
-/** Grabs a mirrored, center-cropped 4:3 colour frame from the live video as a JPEG data URL. */
-export function grabFrame(video: HTMLVideoElement): string {
+/**
+ * Captures the scene exactly as the viewfinder shows it (mirrored 4:3 crop, soft focus,
+ * props), then applies the colour film, as a JPEG data URL.
+ */
+export function grabFrame(video: HTMLVideoElement, faces: Face[] = [], wardrobe: Wardrobe = BARE): string {
   const canvas = document.createElement("canvas");
   canvas.width = FRAME_W;
   canvas.height = FRAME_H;
   const ctx = canvas.getContext("2d", { willReadFrequently: true })!;
-
-  const vw = video.videoWidth;
-  const vh = video.videoHeight;
-  const target = FRAME_W / FRAME_H;
-  let sw = vw;
-  let sh = vh;
-  if (vw / vh > target) sw = vh * target;
-  else sh = vw / target;
-  const sx = (vw - sw) / 2;
-  const sy = (vh - sh) / 2;
-
-  // Mirror, so the frame matches what the person saw in the viewfinder.
-  ctx.translate(FRAME_W, 0);
-  ctx.scale(-1, 1);
-  ctx.drawImage(video, sx, sy, sw, sh, 0, 0, FRAME_W, FRAME_H);
-  ctx.setTransform(1, 0, 0, 1, 0, 0);
+  drawScene(ctx, video, faces, wardrobe, FRAME_W, FRAME_H, makeBuffers());
 
   // "Pastel" film: softer contrast, lifted shadows, a blush of pink.
   // Done by hand: older Safari ignores ctx.filter.
