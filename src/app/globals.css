@@ -1,26 +1,142 @@
 @import "tailwindcss";
 
-:root {
-  --background: #ffffff;
-  --foreground: #171717;
+/*
+  60 / 30 / 10
+  60  paper  — grounds, booth body, strip paper
+  30  ink    — type, lens, frames, secondary surfaces
+  10  flash  — the one red: primary action, live dot, the arc between two places
+*/
+@theme {
+  --color-paper: #f1ece3;
+  --color-paper-2: #e8e2d6;
+  --color-shell: #faf8f4;
+  --color-ink: #1c1a17;
+  --color-ink-2: #3a3631;
+  --color-muted: #6f685e;
+  --color-line: #d9d1c3;
+  --color-flash: #e2412e;
+  --color-flash-deep: #c4321f;
+
+  --font-sans: var(--font-body);
+  --font-display: var(--font-display);
+  --font-mono: var(--font-mono-face);
+
+  --ease-snap: cubic-bezier(0.2, 0.9, 0.1, 1);
 }
 
-@theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
-}
-
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
-  }
+html {
+  background: var(--color-paper);
+  color: var(--color-ink);
+  -webkit-tap-highlight-color: transparent;
 }
 
 body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+  font-family: var(--font-sans), ui-sans-serif, system-ui, sans-serif;
+  font-feature-settings: "ss01", "cv11";
+}
+
+::selection {
+  background: var(--color-flash);
+  color: var(--color-shell);
+}
+
+/* Grid paper, like the bench under a real booth's service panel */
+.grid-paper {
+  background-color: var(--color-paper);
+  background-image:
+    linear-gradient(to right, rgb(28 26 23 / 0.055) 1px, transparent 1px),
+    linear-gradient(to bottom, rgb(28 26 23 / 0.055) 1px, transparent 1px);
+  background-size: 28px 28px;
+  background-position: -1px -1px;
+}
+
+/* Booth hardware */
+.booth-shell {
+  background:
+    radial-gradient(120% 80% at 30% 0%, #fffdf9 0%, var(--color-shell) 45%, #efe9df 100%);
+  box-shadow:
+    inset 0 2px 0 rgb(255 255 255 / 0.9),
+    inset 0 -6px 14px rgb(120 104 80 / 0.12),
+    0 1px 0 rgb(28 26 23 / 0.04),
+    0 24px 48px -18px rgb(60 48 30 / 0.28),
+    0 60px 120px -40px rgb(60 48 30 / 0.25);
+}
+
+.booth-light {
+  background: linear-gradient(180deg, #fff7e6, #fde9c4 60%, #f8dfb0);
+  box-shadow:
+    inset 0 0 0 1px rgb(214 190 150 / 0.55),
+    inset 0 2px 10px rgb(255 255 255 / 0.9),
+    0 0 18px 2px rgb(255 214 150 / 0.35);
+  transition: box-shadow 0.5s var(--ease-snap), filter 0.5s var(--ease-snap);
+}
+.booth-light[data-state="off"] {
+  background: linear-gradient(180deg, #efe9de, #e6dfd2);
+  box-shadow: inset 0 0 0 1px rgb(180 168 150 / 0.4), inset 0 2px 6px rgb(0 0 0 / 0.06);
+}
+.booth-light[data-state="flash"] {
+  filter: brightness(1.15);
+  box-shadow:
+    inset 0 0 0 1px rgb(255 240 210 / 0.9),
+    0 0 40px 14px rgb(255 226 170 / 0.9),
+    0 0 120px 40px rgb(255 236 200 / 0.6);
+  transition-duration: 0.05s;
+}
+
+.booth-slot {
+  background: linear-gradient(180deg, #2a2723 0%, #0f0e0c 70%);
+  box-shadow:
+    0 0 0 6px #ece6db,
+    0 0 0 7px rgb(160 146 124 / 0.35),
+    inset 0 3px 6px rgb(0 0 0 / 0.6);
+}
+
+.lens {
+  background:
+    radial-gradient(circle at 36% 32%, rgb(255 255 255 / 0.35) 0 6%, transparent 7%),
+    radial-gradient(circle at 50% 50%, #3b4a66 0 12%, #121826 24%, #07090d 38%, #1b1a18 39%, #0d0c0b 62%, #2b2925 64%, #141311 100%);
+  box-shadow:
+    0 0 0 5px #e9e3d8,
+    0 0 0 6px rgb(160 146 124 / 0.45),
+    0 10px 24px -6px rgb(0 0 0 / 0.45);
+}
+
+/* Paper strip */
+.strip-paper {
+  background: #fdfcfa;
+  box-shadow:
+    0 1px 0 rgb(0 0 0 / 0.04),
+    0 14px 30px -12px rgb(40 30 15 / 0.35),
+    0 2px 6px -2px rgb(40 30 15 / 0.18);
+}
+
+.grain::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  opacity: 0.18;
+  mix-blend-mode: overlay;
+  background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='160' height='160'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2' stitchTiles='stitch'/></filter><rect width='100%' height='100%' filter='url(%23n)'/></svg>");
+}
+
+.slot-shimmer {
+  background: linear-gradient(110deg, #ece7de 30%, #f7f4ee 45%, #ece7de 60%);
+  background-size: 220% 100%;
+  animation: shimmer 2.8s linear infinite;
+}
+@keyframes shimmer {
+  to {
+    background-position: -220% 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.001ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.001ms !important;
+  }
 }

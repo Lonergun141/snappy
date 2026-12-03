@@ -1,69 +1,103 @@
-import Image from "next/image";
+import { HeroBooth } from "@/components/HeroBooth";
+import { HowItWorks } from "@/components/HowItWorks";
+import { ButtonLink, Header, Wordmark } from "@/components/ui";
 
 export default function Home() {
   return (
-    <div className="flex flex-col flex-1 items-center justify-center bg-zinc-50 font-sans dark:bg-black">
-      <main className="flex flex-1 w-full max-w-3xl flex-col items-center justify-between py-32 px-16 bg-white dark:bg-black sm:items-start">
-        <Image
-          className="dark:invert h-5 w-[100px]"
-          src="/next.svg"
-          alt="Next.js logo"
-          width={100}
-          height={20}
-          priority
-        />
-        <div className="flex flex-col items-center gap-6 text-center sm:items-start sm:text-left">
-          <h1 className="max-w-xs text-3xl font-semibold leading-10 tracking-tight text-black dark:text-zinc-50">
-            To get started, edit the{" "}
-            <code className="rounded bg-black/[.06] px-1.5 py-0.5 font-mono text-[0.9em] dark:bg-white/[.08]">
-              page.tsx
-            </code>{" "}
-            file.
-          </h1>
-          <p className="max-w-md text-lg leading-8 text-zinc-600 dark:text-zinc-400">
-            Looking for a starting point or more instructions? Head over to{" "}
-            <a
-              href="https://vercel.com/templates?framework=next.js&utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Templates
-            </a>{" "}
-            or the{" "}
-            <a
-              href="https://nextjs.org/learn?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Learning
-            </a>{" "}
-            center.
-          </p>
-        </div>
-        <div className="flex flex-col gap-4 text-base font-medium sm:flex-row">
-          <a
-            className="flex h-12 w-full items-center justify-center gap-2 rounded-full bg-foreground px-5 text-background transition-colors hover:bg-[#383838] dark:hover:bg-[#ccc] md:w-[158px]"
-            href="https://vercel.com/new?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            <Image
-              className="dark:invert h-[14px] w-4"
-              src="/vercel.svg"
-              alt="Vercel logomark"
-              width={16}
-              height={14}
-            />
-            Deploy Now
-          </a>
-          <a
-            className="flex h-12 w-full items-center justify-center rounded-full border border-solid border-black/[.08] px-5 transition-colors hover:border-transparent hover:bg-black/[.04] dark:border-white/[.145] dark:hover:bg-[#1a1a1a] md:w-[158px]"
-            href="https://nextjs.org/docs?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            Documentation
-          </a>
-        </div>
+    <div className="grid-paper flex min-h-full flex-1 flex-col overflow-x-clip">
+      <Header
+        action={
+          <ButtonLink href="/booth" variant="ghost" className="min-h-11 px-5 text-[14px]">
+            Start a strip
+          </ButtonLink>
+        }
+      />
+
+      <main className="flex-1">
+        <section className="mx-auto grid min-h-[calc(100svh-84px)] w-full max-w-[1240px] items-center gap-14 px-5 pb-16 pt-10 sm:px-8 lg:grid-cols-[1.05fr_0.95fr] lg:gap-8 lg:pt-0">
+          <div className="relative z-10 max-w-[620px]">
+            <p className="mb-6 inline-flex items-center gap-2 rounded-full bg-shell/80 px-3 py-1.5 font-mono text-[11px] uppercase tracking-[0.14em] text-ink-2 ring-1 ring-line backdrop-blur">
+              <span className="size-1.5 animate-pulse rounded-full bg-flash" />
+              Photobooth for two places
+            </p>
+            <h1 className="font-display text-[clamp(44px,5.4vw,78px)] font-extrabold leading-[0.93] tracking-[-0.045em] text-ink">
+              One strip.
+              <br />
+              Two people.
+              <br />
+              <span className="text-ink/35">No waiting room.</span>
+            </h1>
+            <p className="mt-7 max-w-[440px] text-[17px] leading-[1.55] text-ink-2">
+              Shoot your three frames now and send the link. They shoot theirs whenever they&rsquo;re free, from
+              wherever they are, and the finished strip prints for both of you.
+            </p>
+            <div className="mt-9 flex flex-col gap-3 sm:flex-row sm:items-center">
+              <ButtonLink href="/booth" className="sm:min-w-[200px]">
+                Start your strip
+                <Arrow />
+              </ButtonLink>
+              <ButtonLink href="#how" variant="ghost">
+                See how it works
+              </ButtonLink>
+            </div>
+            <dl className="mt-12 grid max-w-[440px] grid-cols-3 border-t border-line pt-5 font-mono text-[11px] uppercase tracking-[0.12em] text-muted">
+              <div>
+                <dt className="sr-only">Frames</dt>
+                <dd>
+                  <span className="block font-display text-[26px] normal-case tracking-[-0.03em] text-ink">3 + 3</span>
+                  frames
+                </dd>
+              </div>
+              <div>
+                <dt className="sr-only">Retakes</dt>
+                <dd>
+                  <span className="block font-display text-[26px] normal-case tracking-[-0.03em] text-ink">&infin;</span>
+                  retakes
+                </dd>
+              </div>
+              <div>
+                <dt className="sr-only">Accounts</dt>
+                <dd>
+                  <span className="block font-display text-[26px] normal-case tracking-[-0.03em] text-ink">0</span>
+                  sign-ups
+                </dd>
+              </div>
+            </dl>
+          </div>
+
+          <HeroBooth />
+        </section>
+
+        <HowItWorks />
+
+        <section className="bg-ink text-shell">
+          <div className="mx-auto flex w-full max-w-[1240px] flex-col items-start justify-between gap-10 px-5 py-24 sm:px-8 md:flex-row md:items-end md:py-32">
+            <h2 className="max-w-[720px] font-display text-[clamp(38px,5.4vw,72px)] font-extrabold leading-[0.95] tracking-[-0.045em]">
+              Your half takes about twenty seconds.
+              <span className="text-shell/40"> Theirs can wait for the weekend.</span>
+            </h2>
+            <ButtonLink href="/booth" className="shrink-0">
+              Step into the booth
+              <Arrow />
+            </ButtonLink>
+          </div>
+        </section>
       </main>
+
+      <footer className="bg-ink text-shell/55">
+        <div className="mx-auto flex w-full max-w-[1240px] flex-col gap-4 border-t border-shell/10 px-5 py-8 text-[13px] sm:flex-row sm:items-center sm:justify-between sm:px-8">
+          <Wordmark className="text-shell! [&>span]:bg-shell/10" />
+          <p>Anyone with a strip&rsquo;s link can see it, so send it to the person it&rsquo;s for.</p>
+        </div>
+      </footer>
     </div>
+  );
+}
+
+function Arrow() {
+  return (
+    <svg width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden className="transition-transform duration-300 group-hover:translate-x-0.5">
+      <path d="M3 8h9m0 0L8.5 4.5M12 8l-3.5 3.5" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" />
+    </svg>
   );
 }
