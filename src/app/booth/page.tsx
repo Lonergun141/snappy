@@ -1,16 +1,16 @@
 import type { Metadata } from "next";
 import { HostBooth } from "./HostBooth";
-import { Header } from "@/components/ui";
+import { Header, NavLink } from "@/components/ui";
 
 export const metadata: Metadata = {
-  title: "Shoot your half · Snappy",
-  description: "Take your three frames, then send the link to the person who shoots the other half.",
+  title: "Post your half · Snappy",
+  description: "Take your three frames, then send the address to the person who takes the other half.",
 };
 
 export default function BoothPage() {
   return (
-    <div className="grid-paper flex min-h-full flex-1 flex-col">
-      <Header />
+    <div className="flex min-h-full flex-1 flex-col">
+      <Header left={<NavLink href="/">Leave</NavLink>} right={<NavLink href="/#how" short="How">How it works</NavLink>} />
       <main className="flex-1">
         <HostBooth />
       </main>

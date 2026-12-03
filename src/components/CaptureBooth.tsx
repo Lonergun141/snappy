@@ -2,40 +2,55 @@
 
 import { AnimatePresence, motion } from "motion/react";
 import gsap from "gsap";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
 import { BoothDevice, type LightState } from "./BoothDevice";
 import { StripView } from "./StripView";
-import { Button } from "./ui";
-import { beep, grabFrame, shutter, toMono, unlockAudio, wait } from "@/lib/booth";
-import type { StripFilter } from "@/lib/strips";
+import { Button, TextAction } from "./ui";
+import { beep, grabFrame, inAppBrowserName, shutter, toMono, unlockAudio, wait } from "@/lib/booth";
+import type { Particulars, StripFilter } from "@/lib/strips";
 
 type Phase = "idle" | "starting" | "blocked" | "ready" | "shooting" | "review" | "sending";
-const SHOTS = 3;
+
+const noop = () => () => {};
+const useInApp = () => useSyncExternalStore(noop, () => inAppBrowserName(navigator.userAgent), () => null);
 
 export function CaptureBooth({
   mode,
   partnerFrames = [],
+  partnerName,
   lockedFilter,
+  letter,
   onSubmit,
 }: {
   mode: "host" | "guest";
   partnerFrames?: string[];
+  partnerName?: string | null;
   lockedFilter?: StripFilter;
-  onSubmit: (frames: string[], filter: StripFilter) => Promise<void>;
+  /** Shown above the particulars, e.g. the note the first half came with. */
+  letter?: ReactNode;
+  onSubmit: (frames: string[], filter: StripFilter, who: Particulars) => Promise<void>;
 }) {
   const video = useRef<HTMLVideoElement>(null);
   const stream = useRef<MediaStream | null>(null);
   const flash = useRef<HTMLDivElement>(null);
   const run = useRef(0);
+  const backup = useRef<(string | null)[] | null>(null);
 
   const [phase, setPhase] = useState<Phase>("idle");
-  const [filter, setFilter] = useState<StripFilter>(lockedFilter ?? "mono");
+  const [filter, setFilter] = useState<StripFilter>(lockedFilter ?? "color");
   const [frames, setFrames] = useState<(string | null)[]>([null, null, null]);
   const [active, setActive] = useState<number | null>(null);
+  const [selected, setSelected] = useState(0);
   const [count, setCount] = useState<number | null>(null);
   const [lights, setLights] = useState<LightState>("off");
   const [sound, setSound] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const [name, setName] = useState("");
+  const [note, setNote] = useState("");
+  const [announce, setAnnounce] = useState("");
+  const [fullReshoot, setFullReshoot] = useState(false);
+  const inApp = useInApp();
+
   const soundRef = useRef(sound);
   useEffect(() => {
     soundRef.current = sound;
@@ -45,10 +60,13 @@ export function CaptureBooth({
     stream.current?.getTracks().forEach((t) => t.stop());
     stream.current = null;
   }, []);
-  useEffect(() => () => {
-    run.current++;
-    stopCamera();
-  }, [stopCamera]);
+  useEffect(
+    () => () => {
+      run.current++;
+      stopCamera();
+    },
+    [stopCamera],
+  );
 
   async function startCamera() {
     unlockAudio();
@@ -66,6 +84,7 @@ export function CaptureBooth({
       }
       setLights("on");
       setPhase(frames.every(Boolean) ? "review" : "ready");
+      setAnnounce("Camera on.");
     } catch {
       setPhase("blocked");
     }
@@ -81,6 +100,7 @@ export function CaptureBooth({
       for (let n = 3; n >= 1; n--) {
         if (!alive()) return;
         setCount(n);
+        setAnnounce(n === 3 ? `Frame ${i + 1} of 3. 3` : String(n));
         if (soundRef.current) beep(n === 1 ? 1175 : 880);
         await wait(820);
       }
@@ -102,30 +122,56 @@ export function CaptureBooth({
         setPhase("idle");
         return;
       }
-      const shot = grabFrame(v); // colour; the film is applied on send
+      const shot = grabFrame(v); // colour; black and white is applied when posting
       gsap.to(flash.current, { opacity: 0, duration: 0.55, ease: "power2.out" });
       setFrames((f) => f.map((x, j) => (j === i ? shot : x)));
-      await wait(160);
+      setSelected(i);
+      setAnnounce(`Frame ${i + 1} taken.`);
+      await wait(180);
       setLights("on");
-      await wait(indices.length > 1 ? 950 : 400);
+      await wait(indices.length > 1 ? 900 : 300);
     }
     if (!alive()) return;
+    backup.current = null;
+    setFullReshoot(false);
     setActive(null);
     setPhase("review");
+    setAnnounce("All three frames taken. Inspect them, then post.");
   }
 
-  function cancel() {
+  const cancel = useCallback(() => {
     run.current++;
     setCount(null);
     setActive(null);
     setLights("on");
     gsap.set(flash.current, { opacity: 0 });
-    setPhase(frames.every(Boolean) ? "review" : "ready");
+    // Stopping a full reshoot puts the previous three back.
+    const restored = backup.current;
+    backup.current = null;
+    setFullReshoot(false);
+    if (restored) setFrames(restored);
+    const next = restored ?? frames;
+    setPhase(next.every(Boolean) ? "review" : "ready");
+    setAnnounce("Stopped.");
+  }, [frames]);
+
+  // Clears the frames and waits for Start; the old three are kept until new ones are taken.
+  function retakeAll() {
+    backup.current = frames;
+    setFullReshoot(true);
+    setFrames([null, null, null]);
+    setSelected(0);
+    setPhase("ready");
+    setAnnounce("Frames cleared. Press Start the count when you're ready.");
   }
 
-  function retakeAll() {
-    setFrames([null, null, null]);
-    void shoot([0, 1, 2]);
+  function keepOld() {
+    const restored = backup.current;
+    backup.current = null;
+    setFullReshoot(false);
+    if (restored) setFrames(restored);
+    setPhase("review");
+    setAnnounce("Your previous frames are back.");
   }
 
   async function submit() {
@@ -134,211 +180,272 @@ export function CaptureBooth({
     setError(null);
     try {
       const out = filter === "mono" ? await Promise.all((frames as string[]).map(toMono)) : (frames as string[]);
-      await onSubmit(out, filter);
+      await onSubmit(out, filter, { name: name.trim() || null, note: note.trim() || null });
       stopCamera();
     } catch (e) {
-      setError(e instanceof Error ? e.message : "Could not send. Try again.");
+      setError(e instanceof Error ? e.message : "Could not post. Try again.");
       setPhase("review");
     }
   }
 
+  // Space starts the count; Escape stops it. Never while typing.
+  const startRef = useRef(() => {});
+  useEffect(() => {
+    startRef.current = () => {
+      if (phase === "ready") void shoot([0, 1, 2]);
+    };
+  });
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      const t = e.target as HTMLElement;
+      if (t.closest("input, textarea, button, a, [role=radio]")) return;
+      if (e.code === "Space") {
+        e.preventDefault();
+        startRef.current();
+      }
+      if (e.code === "Escape" && phase === "shooting") cancel();
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [phase, cancel]);
+
   const live = phase === "ready" || phase === "shooting" || phase === "review" || phase === "sending";
-  const mine = frames.map((f, i) =>
-    f ?? (
-      <span key="empty" className="absolute inset-0 grid place-items-center font-display text-[18px] font-bold text-shell/25">
-        {i + 1}
-      </span>
-    ),
-  );
-  const placeholders = partnerFrames.length ? partnerFrames : [null, null, null];
-  const left = mode === "host" ? mine : placeholders;
-  const right = mode === "host" ? [null, null, null] : mine;
+  const reviewing = phase === "review" || phase === "sending";
   const mySide = mode === "host" ? "left" : "right";
+  const me = name.trim() || "You";
+  const them = partnerName || (mode === "host" ? "Them" : "Them");
+  const mine = frames.map(
+    (f, i) =>
+      f ?? (
+        <span key="slot" className="absolute inset-0 grid place-items-center bg-paper">
+          <span className="text-[13px] font-semibold tracking-[0.2em] text-ink-2">{["I", "II", "III"][i]}</span>
+        </span>
+      ),
+  );
+  const left = mode === "host" ? mine : partnerFrames.length ? partnerFrames : [null, null, null];
+  const right = mode === "host" ? [null, null, null] : mine;
+
+  const copy: Record<Phase, { title: string; body: string }> = {
+    idle: mode === "host"
+      ? { title: "Please be seated.", body: "Turn on the camera. You’ll have three frames, with a count of three before each." }
+      : { title: "Your reply, please.", body: `${them === "Them" ? "They have" : `${them} has`} posted the first half. Take your three frames and the strip completes for you both.` },
+    starting: { title: "One moment.", body: "Your browser will ask to use the camera." },
+    blocked: { title: "The camera is closed.", body: "Your browser said no. Allow the camera for this site in its settings, then try again." },
+    ready: fullReshoot
+      ? { title: "Look into the lens.", body: "Your old frames are kept until you take new ones. Press Start, or the space bar, when you're ready." }
+      : { title: "Look into the lens.", body: "Press Start, or the space bar. A count of three comes before each frame." },
+    shooting: { title: "Hold still.", body: "The screen flashes white to light your face." },
+    review: { title: "Inspect your frames.", body: "Select a frame to look at it closely, and retake it if you wish. Nothing is posted until you say so." },
+    sending: { title: "Posting.", body: "Sealing your half into its envelope." },
+  };
+
+  const actions = (
+    <>
+      {(phase === "idle" || phase === "starting") && (
+        <Button onClick={startCamera} disabled={phase === "starting"} className="w-full sm:w-auto">
+          {phase === "starting" ? "Opening the camera…" : "Turn on the camera"}
+        </Button>
+      )}
+      {phase === "blocked" && (
+        <Button onClick={startCamera} className="w-full sm:w-auto">
+          Try the camera again
+        </Button>
+      )}
+      {phase === "ready" && (
+        <div className="flex w-full flex-col items-center gap-2 sm:w-auto">
+          <Button onClick={() => shoot([0, 1, 2])} className="w-full sm:w-auto sm:min-w-[220px]">
+            Start the count
+          </Button>
+          {fullReshoot && <TextAction onClick={keepOld}>Keep the old frames</TextAction>}
+        </div>
+      )}
+      {phase === "shooting" && (
+        <Button variant="paper" onClick={cancel} className="w-full sm:w-auto">
+          {fullReshoot ? "Stop and keep the old frames" : "Stop"}
+        </Button>
+      )}
+      {reviewing && (
+        <div className="flex w-full flex-col items-center gap-2 sm:w-auto">
+          <div className="flex w-full gap-2 sm:w-auto">
+            <Button variant="paper" onClick={() => shoot([selected])} disabled={phase === "sending"} className="flex-1 px-4 sm:flex-none">
+              Retake frame {["I", "II", "III"][selected]}
+            </Button>
+            <Button onClick={submit} disabled={phase === "sending"} className="flex-1 px-4 sm:flex-none sm:min-w-[200px]">
+              {phase === "sending" ? "Posting…" : mode === "host" ? "Post my half" : "Post my reply"}
+            </Button>
+          </div>
+          <TextAction onClick={retakeAll} disabled={phase === "sending"}>
+            Retake all three
+          </TextAction>
+        </div>
+      )}
+    </>
+  );
 
   return (
-    <div className="mx-auto grid w-full max-w-[1240px] items-center gap-10 px-5 pb-20 pt-6 sm:px-8 lg:min-h-[calc(100svh-84px)] lg:grid-cols-[minmax(0,1.45fr)_minmax(0,1fr)] lg:gap-14 lg:pb-12 lg:pt-4">
-      {/* The booth with its live viewfinder */}
-      <div>
-        <BoothDevice
-          compact
-          lights={lights}
-          face={
-            <div className="grain relative aspect-[4/3] w-full overflow-hidden rounded-[clamp(14px,2.2vw,22px)] bg-ink shadow-[inset_0_0_0_1px_rgb(255_255_255/0.06),0_10px_30px_-12px_rgb(0_0_0/0.6)]">
-              <video
-                ref={video}
-                playsInline
-                muted
-                className="absolute inset-0 size-full -scale-x-100 object-cover transition-[filter,opacity] duration-500"
-                style={{
-                  filter: filter === "mono" ? "grayscale(1) contrast(1.14)" : "contrast(1.05)",
-                  opacity: live ? 1 : 0,
-                }}
-              />
+    <div className="mx-auto w-full max-w-[1280px] px-4 pb-40 pt-6 sm:px-8 lg:pb-16">
+      <p className="sr-only" aria-live="assertive">
+        {announce}
+      </p>
 
-              <AnimatePresence>
-                {!live && (
-                  <motion.div
-                    key="idle"
-                    className="absolute inset-0 grid place-items-center p-6 text-center"
-                    initial={{ opacity: 0 }}
-                    animate={{ opacity: 1 }}
-                    exit={{ opacity: 0 }}
-                  >
-                    {phase === "blocked" ? (
-                      <div className="max-w-[340px] text-shell">
-                        <p className="font-display text-[22px] font-bold tracking-[-0.02em]">The booth can&rsquo;t see you</p>
-                        <p className="mt-2 text-[14px] leading-[1.5] text-shell/65">
-                          Allow camera access for this site in your browser&rsquo;s address bar, then try again.
-                        </p>
-                        <Button className="mt-5" onClick={startCamera}>
-                          Try the camera again
-                        </Button>
-                      </div>
-                    ) : (
-                      <div className="flex flex-col items-center gap-4">
-                        <span className="relative grid size-16 place-items-center rounded-full bg-shell/8 ring-1 ring-shell/15">
-                          <span className="size-6 rounded-full bg-[radial-gradient(circle_at_35%_35%,#6a7ca0,#0b0d12_70%)] ring-2 ring-shell/40" />
-                        </span>
-                        <Button onClick={startCamera} disabled={phase === "starting"}>
-                          {phase === "starting" ? "Waking the camera…" : "Turn on the camera"}
-                        </Button>
-                      </div>
-                    )}
-                  </motion.div>
-                )}
-              </AnimatePresence>
-
-              {/* countdown */}
-              <AnimatePresence>
-                {count !== null && (
-                  <motion.span
-                    key={count}
-                    className="pointer-events-none absolute inset-0 grid place-items-center font-display text-[clamp(96px,16vw,200px)] font-extrabold leading-none text-shell drop-shadow-[0_6px_30px_rgb(0_0_0/0.45)]"
-                    initial={{ opacity: 0, scale: 1.6 }}
-                    animate={{ opacity: 1, scale: 1 }}
-                    exit={{ opacity: 0, scale: 0.7 }}
-                    transition={{ type: "spring", stiffness: 380, damping: 24 }}
-                  >
-                    {count}
-                  </motion.span>
-                )}
-              </AnimatePresence>
-
-              {live && (
-                <div className="absolute inset-x-3 top-3 flex items-center justify-between font-mono text-[11px] text-shell">
-                  <span className="flex items-center gap-1.5 rounded-full bg-black/45 px-2.5 py-1 backdrop-blur">
-                    <span className={`size-1.5 rounded-full bg-flash ${phase === "shooting" ? "animate-pulse" : ""}`} />
-                    {phase === "shooting" && active !== null ? `Frame ${active + 1} of ${SHOTS}` : "Live"}
-                  </span>
-                  <button
-                    type="button"
-                    onClick={() => setSound((s) => !s)}
-                    aria-pressed={sound}
-                    className="min-h-8 rounded-full bg-black/45 px-2.5 py-1 backdrop-blur transition-colors hover:bg-black/60"
-                  >
-                    {sound ? "Sound on" : "Sound off"}
-                  </button>
-                </div>
-              )}
-            </div>
-          }
-        />
-      </div>
-
-      {/* Controls and the strip as it fills */}
-      <div className="flex flex-col gap-8">
-        <div>
-          <p className="font-mono text-[11px] uppercase tracking-[0.14em] text-flash">
-            {mode === "host" ? "Your half · left side" : "Your half · right side"}
-          </p>
-          <AnimatePresence mode="wait">
+      <div className="grid items-start gap-10 lg:grid-cols-[minmax(0,0.85fr)_minmax(0,1.6fr)_minmax(0,0.85fr)] lg:gap-10">
+        {/* Centre: the booth */}
+        <div className="order-1 flex flex-col items-center lg:order-2">
+          <AnimatePresence mode="wait" initial={false}>
             <motion.div
-              key={phase === "starting" || phase === "blocked" ? "idle" : phase === "sending" ? "review" : phase}
-              initial={{ opacity: 0, y: 8 }}
+              key={phase === "starting" ? "idle" : phase === "sending" ? "review" : phase}
+              className="text-center"
+              initial={{ opacity: 0, y: 6 }}
               animate={{ opacity: 1, y: 0 }}
-              exit={{ opacity: 0, y: -6 }}
-              transition={{ duration: 0.3, ease: [0.2, 0.9, 0.1, 1] }}
+              exit={{ opacity: 0, y: -4 }}
+              transition={{ duration: 0.35, ease: [0.16, 1, 0.3, 1] }}
             >
-              <h1 className="mt-3 font-display text-[clamp(32px,3.6vw,46px)] font-extrabold leading-[1] tracking-[-0.04em]">
-                {phase === "review" || phase === "sending"
-                  ? "Keep these three?"
-                  : phase === "shooting"
-                    ? "Hold that pose."
-                    : mode === "host"
-                      ? "Shoot your half of the strip."
-                      : "Your turn. Fill the right side."}
-              </h1>
-              <p className="mt-3 max-w-[420px] text-[16px] leading-[1.55] text-ink-2">
-                {phase === "review" || phase === "sending"
-                  ? "Redo any single frame from its corner, or reshoot all three. Nothing is sent until you say so."
-                  : phase === "shooting"
-                    ? "A 3-2-1 before every frame. The screen flashes white to light your face."
-                    : mode === "host"
-                      ? "Three frames, a countdown before each. You can redo them as often as you like before you send the link."
-                      : "They already shot the left side. Take your three frames and the strip prints for both of you."}
-              </p>
+              <h1 className="title-card text-[clamp(26px,3.2vw,40px)] leading-[1.05]">{copy[phase].title}</h1>
+              <p className="mx-auto mt-3 max-w-[460px] text-[16px] leading-[1.55] text-ink-2">{copy[phase].body}</p>
             </motion.div>
           </AnimatePresence>
+
+          <BoothDevice
+            className="mt-7 w-full max-w-[640px]"
+            lights={lights}
+            placard={mode === "host" ? "The First Half" : "The Second Half"}
+            face={
+              <div className="relative aspect-[4/3] w-full">
+                <video
+                  ref={video}
+                  playsInline
+                  muted
+                  aria-label="Live camera preview"
+                  className="absolute inset-0 size-full -scale-x-100 object-cover transition-[filter,opacity] duration-500"
+                  style={{
+                    filter: filter === "mono" ? "grayscale(1) contrast(1.14)" : "contrast(0.92) brightness(1.06) saturate(1.08)",
+                    opacity: live ? 1 : 0,
+                  }}
+                />
+
+                {/* review: one frame held large */}
+                <AnimatePresence>
+                  {reviewing && frames[selected] && (
+                    <motion.img
+                      key={frames[selected]!.slice(-40)}
+                      src={frames[selected]!}
+                      alt={`Your frame ${selected + 1} of 3`}
+                      className={`absolute inset-0 size-full object-cover ${filter === "mono" ? "grayscale contrast-[1.14]" : ""}`}
+                      initial={{ opacity: 0, scale: 1.02 }}
+                      animate={{ opacity: 1, scale: 1 }}
+                      exit={{ opacity: 0 }}
+                      transition={{ duration: 0.4, ease: [0.16, 1, 0.3, 1] }}
+                    />
+                  )}
+                </AnimatePresence>
+
+                {!live && (
+                  <div className="absolute inset-0 grid place-items-center bg-paper p-5 text-center">
+                    {inApp && phase !== "blocked" ? (
+                      <InAppNotice app={inApp} />
+                    ) : phase === "blocked" ? (
+                      <BlockedNotice />
+                    ) : (
+                      <svg viewBox="0 0 120 90" className="w-[42%] max-w-[200px] opacity-70" aria-hidden>
+                        <circle cx="60" cy="45" r="30" fill="none" stroke="#5c1f2b" strokeWidth="1.5" />
+                        <circle cx="60" cy="45" r="22" fill="none" stroke="#5c1f2b" strokeWidth="1" strokeDasharray="2 3" />
+                        <path d="M60 8 V82 M18 45 H102" stroke="#5c1f2b" strokeWidth="1" />
+                        <circle cx="60" cy="45" r="8" fill="#5c1f2b" />
+                      </svg>
+                    )}
+                  </div>
+                )}
+
+                {/* countdown leader */}
+                <AnimatePresence>
+                  {count !== null && (
+                    <motion.div
+                      key={count}
+                      className="pointer-events-none absolute inset-0 grid place-items-center"
+                      initial={{ opacity: 0, scale: 1.15 }}
+                      animate={{ opacity: 1, scale: 1 }}
+                      exit={{ opacity: 0, scale: 0.92 }}
+                      transition={{ duration: 0.35, ease: [0.16, 1, 0.3, 1] }}
+                    >
+                      <div className="relative grid aspect-square w-[42%] place-items-center rounded-full border-2 border-paper/90 bg-ink/35">
+                        <div className="absolute inset-[9%] rounded-full border border-paper/60" />
+                        <div className="absolute inset-y-0 left-1/2 w-px bg-paper/50" />
+                        <div className="absolute inset-x-0 top-1/2 h-px bg-paper/50" />
+                        <span className="relative text-[clamp(64px,12vw,150px)] font-semibold leading-none text-paper">{count}</span>
+                      </div>
+                    </motion.div>
+                  )}
+                </AnimatePresence>
+
+                {live && (
+                  <div className="absolute inset-x-2 top-2 flex items-center justify-between text-[11px] font-semibold uppercase tracking-[0.16em] sm:inset-x-3 sm:top-3">
+                    <span className="bg-paper px-2.5 py-1 shadow-[inset_0_0_0_1px_var(--color-ink)]">
+                      {phase === "shooting" && active !== null
+                        ? `Frame ${["I", "II", "III"][active]} of III`
+                        : reviewing
+                          ? `Frame ${["I", "II", "III"][selected]} of III`
+                          : "Live"}
+                    </span>
+                    <button
+                      type="button"
+                      onClick={() => setSound((s) => !s)}
+                      aria-pressed={sound}
+                      className="min-h-9 bg-paper px-2.5 py-1 shadow-[inset_0_0_0_1px_var(--color-ink)] transition-colors hover:bg-white"
+                    >
+                      {sound ? "Sound on" : "Sound off"}
+                    </button>
+                  </div>
+                )}
+              </div>
+            }
+          />
+
+          {error && (
+            <p role="alert" className="mt-5 max-w-[460px] bg-paper px-4 py-3 text-center text-[15px] shadow-[inset_0_0_0_1.5px_var(--color-ink)]">
+              {error}
+            </p>
+          )}
+
+          {/* actions: a bar at the bottom of the screen on phones, under the booth on large screens */}
+          <div className="fixed inset-x-0 bottom-0 z-40 border-t-[1.5px] border-ink bg-post px-4 pb-[max(14px,env(safe-area-inset-bottom))] pt-3 lg:static lg:mt-7 lg:border-0 lg:bg-transparent lg:p-0">
+            <div className="mx-auto flex max-w-[520px] justify-center">{actions}</div>
+          </div>
+          {phase === "ready" && <p className="mt-3 hidden text-[13px] text-ink-2 lg:block">or press the space bar</p>}
         </div>
 
-        <div className="flex flex-wrap items-center gap-3">
-          {phase === "ready" && (
-            <Button onClick={() => shoot([0, 1, 2])} className="min-w-[180px]">
-              Start the countdown
-            </Button>
-          )}
-          {phase === "shooting" && (
-            <Button variant="ghost" onClick={cancel}>
-              Stop shooting
-            </Button>
-          )}
-          {(phase === "review" || phase === "sending") && (
-            <>
-              <Button onClick={submit} disabled={phase === "sending"} className="min-w-[200px]">
-                {phase === "sending"
-                  ? mode === "host"
-                    ? "Saving your half…"
-                    : "Printing…"
-                  : mode === "host"
-                    ? "Use these and get the link"
-                    : "Print our strip"}
-              </Button>
-              <Button variant="ghost" onClick={retakeAll} disabled={phase === "sending"}>
-                Reshoot all three
-              </Button>
-            </>
-          )}
-          {!lockedFilter && phase !== "shooting" && phase !== "sending" && (
-            <FilterSwitch value={filter} onChange={setFilter} />
-          )}
-        </div>
-        {error && (
-          <p role="alert" className="-mt-4 text-[14px] text-flash-deep">
-            {error}
-          </p>
-        )}
-
-        <div className="flex justify-center rounded-[28px] bg-paper-2/50 px-6 py-10 ring-1 ring-line lg:justify-start lg:bg-transparent lg:p-0 lg:ring-0">
+        {/* Right: the strip */}
+        <div className="order-3 flex justify-center lg:order-3 lg:pt-28">
           <StripView
             left={left}
             right={right}
-            width="min(72vw, 300px)"
+            width="min(72vw, 260px)"
             mono={filter === "mono"}
+            names={{ left: mode === "host" ? me : them, right: mode === "host" ? them : me }}
+            postmarked={mode === "guest" ? ["left"] : []}
             activeCell={active !== null ? { side: mySide, index: active } : null}
-            stamp={<span className="opacity-60">prints when both halves are in</span>}
-            renderOverlay={(side, i) =>
-              side === mySide && phase === "review" && frames[i] ? (
-                <button
-                  type="button"
-                  onClick={() => shoot([i])}
-                  className="absolute bottom-1.5 right-1.5 min-h-7 rounded-full bg-black/55 px-2 py-0.5 font-mono text-[10px] text-shell backdrop-blur transition-[background-color,transform] hover:scale-105 hover:bg-flash focus-visible:outline-2 focus-visible:outline-shell"
-                  aria-label={`Redo frame ${i + 1}`}
-                >
-                  Redo
-                </button>
-              ) : null
-            }
+            selectedCell={reviewing ? { side: mySide, index: selected } : null}
+            selectable={reviewing && phase !== "sending" ? mySide : undefined}
+            onSelect={(_, i) => setSelected(i)}
+            stamp="Prints when both halves arrive"
           />
+        </div>
+
+        {/* Left: particulars */}
+        <div className="order-2 flex justify-center lg:order-1 lg:pt-28">
+          <div className="w-full max-w-[340px]">
+            {letter}
+            <Particulars
+              mode={mode}
+              filter={filter}
+              lockedFilter={lockedFilter}
+              onFilter={setFilter}
+              name={name}
+              note={note}
+              onName={setName}
+              onNote={setNote}
+              disabled={phase === "sending"}
+            />
+          </div>
         </div>
       </div>
 
@@ -347,32 +454,126 @@ export function CaptureBooth({
   );
 }
 
-function FilterSwitch({ value, onChange }: { value: StripFilter; onChange: (f: StripFilter) => void }) {
+function Particulars({
+  mode,
+  filter,
+  lockedFilter,
+  onFilter,
+  name,
+  note,
+  onName,
+  onNote,
+  disabled,
+}: {
+  mode: "host" | "guest";
+  filter: StripFilter;
+  lockedFilter?: StripFilter;
+  onFilter: (f: StripFilter) => void;
+  name: string;
+  note: string;
+  onName: (v: string) => void;
+  onNote: (v: string) => void;
+  disabled: boolean;
+}) {
   return (
-    <div
-      role="radiogroup"
-      aria-label="Film"
-      className="relative flex h-12 items-center rounded-full bg-paper-2 p-1 ring-1 ring-line"
-    >
-      {(["mono", "color"] as const).map((f) => (
-        <button
-          key={f}
-          type="button"
-          role="radio"
-          aria-checked={value === f}
-          onClick={() => onChange(f)}
-          className="relative z-10 h-full rounded-full px-4 text-[14px] font-medium text-ink transition-colors"
-        >
-          {value === f && (
-            <motion.span
-              layoutId="film"
-              className="absolute inset-0 -z-10 rounded-full bg-shell shadow-[0_2px_6px_-2px_rgb(0_0_0/0.2)]"
-              transition={{ type: "spring", stiffness: 500, damping: 36 }}
-            />
-          )}
-          {f === "mono" ? "Black & white" : "Colour"}
-        </button>
-      ))}
+    <form className="bg-paper p-1.5 shadow-[0_18px_30px_-24px_rgb(92_31_43/0.6)]" onSubmit={(e) => e.preventDefault()}>
+      <fieldset disabled={disabled} className="border-[1.5px] border-ink px-5 pb-6 pt-5">
+        <legend className="sr-only">Particulars</legend>
+        <h2 className="title-card text-[15px] tracking-[0.22em]">Particulars</h2>
+        <div className="perf-rule mx-auto mt-3 w-24" />
+
+        <label className="mt-5 block text-[12px] font-semibold uppercase tracking-[0.18em]" htmlFor="who-name">
+          Your first name <span className="font-medium normal-case tracking-normal text-ink-2">(optional)</span>
+        </label>
+        <input
+          id="who-name"
+          value={name}
+          onChange={(e) => onName(e.target.value)}
+          maxLength={24}
+          autoComplete="given-name"
+          placeholder="e.g. Mia"
+          className="mt-1.5 h-11 w-full border-b-[1.5px] border-ink bg-transparent px-1 text-[17px] outline-none focus-visible:bg-white/60"
+        />
+
+        <label className="mt-5 block text-[12px] font-semibold uppercase tracking-[0.18em]" htmlFor="who-note">
+          {mode === "host" ? "A line for them" : "A line in reply"}{" "}
+          <span className="font-medium normal-case tracking-normal text-ink-2">(optional)</span>
+        </label>
+        <input
+          id="who-note"
+          value={note}
+          onChange={(e) => onNote(e.target.value)}
+          maxLength={80}
+          placeholder={mode === "host" ? "e.g. Your turn. Wear the hat." : "e.g. I wore the hat."}
+          className="mt-1.5 h-11 w-full border-b-[1.5px] border-ink bg-transparent px-1 font-hand text-[22px] outline-none focus-visible:bg-white/60"
+        />
+        <p className="mt-1 text-right text-[12px] text-ink-2" aria-live="polite">
+          {note.length > 60 ? `${80 - note.length} left` : ""}
+        </p>
+
+        <div className="mt-4 text-[12px] font-semibold uppercase tracking-[0.18em]" id="film-label">
+          Film
+        </div>
+        {lockedFilter ? (
+          <p className="mt-1.5 text-[16px] text-ink-2">
+            {lockedFilter === "mono" ? "Black and white" : "Colour"}, to match theirs.
+          </p>
+        ) : (
+          <div role="radiogroup" aria-labelledby="film-label" className="mt-2 grid grid-cols-2 gap-3">
+            {(["color", "mono"] as const).map((f) => (
+              <button
+                key={f}
+                type="button"
+                role="radio"
+                aria-checked={filter === f}
+                onClick={() => onFilter(f)}
+                className={`min-h-11 whitespace-nowrap px-3 text-[12px] font-semibold uppercase tracking-[0.12em] transition-colors ${
+                  filter === f ? "bg-ink text-paper" : "bg-transparent shadow-[inset_0_0_0_1.5px_var(--color-ink)] hover:bg-white/60"
+                }`}
+              >
+                {f === "color" ? "Colour" : "B & W"}
+              </button>
+            ))}
+          </div>
+        )}
+      </fieldset>
+    </form>
+  );
+}
+
+function InAppNotice({ app }: { app: string }) {
+  const [copied, setCopied] = useState(false);
+  return (
+    <div className="max-w-[380px]">
+      <p className="text-[15px] font-semibold uppercase tracking-[0.14em]">Opened inside {app}?</p>
+      <p className="mt-2 text-[15px] leading-[1.5] text-ink-2">
+        {app}&rsquo;s built-in browser often can&rsquo;t use the camera. Open this page in Safari or Chrome, or try here first.
+      </p>
+      <TextAction
+        className="mt-1"
+        onClick={async () => {
+          try {
+            await navigator.clipboard.writeText(window.location.href);
+            setCopied(true);
+          } catch {
+            /* clipboard blocked */
+          }
+        }}
+      >
+        {copied ? "Address copied" : "Copy this page’s address"}
+      </TextAction>
+    </div>
+  );
+}
+
+function BlockedNotice() {
+  return (
+    <div className="max-w-[380px]">
+      <p className="text-[15px] font-semibold uppercase tracking-[0.14em]">The camera is closed</p>
+      <p className="mt-2 text-[15px] leading-[1.5] text-ink-2">
+        On iPhone: tap <b>aA</b> in the address bar, then Website Settings, then Camera. On Android or a computer: tap the icon
+        beside the address, then allow Camera. Opened from a chat app? Open the page in Safari or Chrome.
+      </p>
     </div>
   );
 }

@@ -1,69 +1,51 @@
-import type { ReactNode, Ref } from "react";
+import type { ReactNode } from "react";
 
 export type LightState = "off" | "on" | "flash";
 
 /**
- * The booth itself: shell, two soft lights, a face (lens or live viewfinder), and the print slot.
- * Whatever is passed as `belowSlot` hangs from the slot's centre line; anything translated
- * upward inside it stays hidden "in the machine", so a strip can be fed out of the slot.
+ * The booth, drawn as a symmetrical front elevation: airmail-blue cabinet, two tall lamps,
+ * the face (a live viewfinder) dead centre, a brass placard and the print slot beneath.
  */
 export function BoothDevice({
   face,
   lights = "on",
-  belowSlot,
-  compact = false,
+  placard = "Portraits · Three Frames",
   className = "",
 }: {
   face: ReactNode;
   lights?: LightState;
-  lightRefs?: [Ref<HTMLDivElement>, Ref<HTMLDivElement>];
-  belowSlot?: ReactNode;
-  compact?: boolean;
+  placard?: string;
   className?: string;
 }) {
-  const slot = (
-    <div className={`relative mx-auto ${compact ? "mt-[6%] w-[46%]" : "w-[62%]"}`}>
-      <div className={`booth-slot rounded-[6px] ${compact ? "h-3" : "h-[clamp(10px,3.2cqw,15px)]"}`} />
-      {belowSlot && (
-        <div className="absolute left-1/2 top-1/2 z-20 -translate-x-1/2 overflow-hidden px-8 pb-12">{belowSlot}</div>
-      )}
-    </div>
-  );
-
-  if (compact) {
-    return (
-      <div className={`relative [container-type:inline-size] ${className}`}>
-        <div className="booth-shell relative rounded-[clamp(28px,6cqw,48px)] px-[6%] pt-[7%] pb-[9%]">
-          <div className="flex items-stretch justify-between gap-[4%]">
-            <div data-state={lights} className="booth-light w-[5.5%] shrink-0 rounded-[14px]" />
-            <div className="flex min-w-0 flex-1 items-center justify-center">{face}</div>
-            <div data-state={lights} className="booth-light w-[5.5%] shrink-0 rounded-[14px]" />
-          </div>
-          {slot}
-        </div>
-      </div>
-    );
-  }
-
   return (
     <div className={`relative [container-type:inline-size] ${className}`}>
-      <div className="booth-shell relative flex aspect-[0.76] flex-col rounded-[13cqw] px-[11%] pt-[15%]">
-        <div className="flex items-center justify-between">
-          <div data-state={lights} className="booth-light aspect-[0.36] w-[12%] rounded-[3.2cqw]" />
-          <div className="flex w-[46%] items-center justify-center">{face}</div>
-          <div data-state={lights} className="booth-light aspect-[0.36] w-[12%] rounded-[3.2cqw]" />
-        </div>
-        <div className="mt-[17%]">{slot}</div>
+      {/* pediment */}
+      <div className="mx-auto flex w-[46%] flex-col items-center">
+        <div className="h-[2.2cqw] w-full rounded-t-[1cqw] bg-ink" />
       </div>
+      <div className="cabinet relative rounded-t-[3cqw] rounded-b-[1.6cqw] px-[3.6cqw] pb-[3cqw] pt-[3cqw]">
+        <div className="flex items-stretch justify-between gap-[2.4cqw]">
+          <Lamp state={lights} />
+          <div className="relative min-w-0 flex-1 overflow-hidden bg-ink shadow-[0_0_0_2px_var(--color-ink),0_0_0_6px_var(--color-paper),0_0_0_7.5px_var(--color-ink)]">
+            {face}
+          </div>
+          <Lamp state={lights} />
+        </div>
+        <div className="mx-auto mt-[3.2cqw] flex w-[44%] min-w-[170px] items-center justify-center bg-mustard px-3 py-[0.9cqw] text-center text-[clamp(11px,1.6cqw,12px)] font-semibold uppercase tracking-[0.18em] shadow-[inset_0_0_0_1.5px_var(--color-ink),inset_0_0_0_3.5px_var(--color-mustard),inset_0_0_0_4.5px_var(--color-ink)]">
+          {placard}
+        </div>
+        <div className="slot mx-auto mt-[2.6cqw] h-[1.4cqw] min-h-2 w-[30%] rounded-[2px]" />
+      </div>
+      {/* plinth */}
+      <div className="mx-auto h-[1.6cqw] w-[92%] rounded-b-[0.8cqw] bg-ink" />
     </div>
   );
 }
 
-export function Lens({ className = "" }: { className?: string }) {
+function Lamp({ state }: { state: LightState }) {
   return (
-    <div className={`lens relative aspect-square w-full rounded-full ${className}`}>
-      <div className="absolute inset-[30%] rounded-full bg-[radial-gradient(circle_at_40%_35%,#5a6e93,#141a26_55%,#05070a)] transition-transform duration-500 ease-[var(--ease-snap)] group-hover:scale-90" />
-      <div className="absolute left-[30%] top-[24%] size-[12%] rounded-full bg-white/50 blur-[1px]" />
+    <div className="flex w-[5.5cqw] shrink-0 flex-col items-center justify-center">
+      <div data-state={state} className="lamp h-[78%] w-full rounded-full" />
     </div>
   );
 }

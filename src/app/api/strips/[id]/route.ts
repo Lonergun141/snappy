@@ -1,4 +1,4 @@
-import { completeStrip, getStrip, parseFrames, StripError } from "@/lib/strips";
+import { completeStrip, getStrip, parseFrames, parseParticulars, StripError } from "@/lib/strips";
 
 export async function GET(_request: Request, ctx: RouteContext<"/api/strips/[id]">) {
   try {
@@ -15,9 +15,9 @@ export async function GET(_request: Request, ctx: RouteContext<"/api/strips/[id]
 export async function POST(request: Request, ctx: RouteContext<"/api/strips/[id]">) {
   try {
     const { id } = await ctx.params;
-    const body = (await request.json().catch(() => null)) as { frames?: unknown } | null;
+    const body = (await request.json().catch(() => null)) as { frames?: unknown; name?: unknown; note?: unknown } | null;
     if (!body) throw new StripError("Invalid request", 400);
-    const strip = await completeStrip(id, parseFrames(body.frames));
+    const strip = await completeStrip(id, parseFrames(body.frames), parseParticulars(body));
     return Response.json(strip);
   } catch (err) {
     return errorResponse(err);

@@ -26,13 +26,18 @@ export function grabFrame(video: HTMLVideoElement): string {
   ctx.drawImage(video, sx, sy, sw, sh, 0, 0, FRAME_W, FRAME_H);
   ctx.setTransform(1, 0, 0, 1, 0, 0);
 
-  // A touch of warmth and contrast. Done by hand: older Safari ignores ctx.filter.
+  // "Pastel" film: softer contrast, lifted shadows, a blush of pink.
+  // Done by hand: older Safari ignores ctx.filter.
   const img = ctx.getImageData(0, 0, FRAME_W, FRAME_H);
   const d = img.data;
   for (let i = 0; i < d.length; i += 4) {
-    d[i] = clamp((d[i] - 128) * 1.05 + 131);
-    d[i + 1] = clamp((d[i + 1] - 128) * 1.05 + 128);
-    d[i + 2] = clamp((d[i + 2] - 128) * 1.05 + 124);
+    const r = d[i], g = d[i + 1], b = d[i + 2];
+    const y = 0.299 * r + 0.587 * g + 0.114 * b;
+    // a little extra saturation before softening, so skin keeps its colour
+    const sr = y + (r - y) * 1.1, sg = y + (g - y) * 1.1, sb = y + (b - y) * 1.1;
+    d[i] = clamp(sr * 0.86 + 34);
+    d[i + 1] = clamp(sg * 0.86 + 24);
+    d[i + 2] = clamp(sb * 0.86 + 30);
   }
   ctx.putImageData(img, 0, 0);
   return canvas.toDataURL("image/jpeg", 0.88);
@@ -57,6 +62,30 @@ export async function toMono(dataUrl: string): Promise<string> {
 }
 
 const clamp = (v: number) => (v < 0 ? 0 : v > 255 ? 255 : v);
+
+/**
+ * Chat apps' built-in browsers often refuse the camera. Detect the common ones so the
+ * booth can suggest opening the page in Safari or Chrome before anyone hits a dead end.
+ */
+export function inAppBrowserName(ua: string): string | null {
+  const known: [RegExp, string][] = [
+    [/Instagram/i, "Instagram"],
+    [/FBAN|FBAV|FB_IAB|FBIOS/i, "Facebook"],
+    [/Messenger/i, "Messenger"],
+    [/MicroMessenger/i, "WeChat"],
+    [/\bLine\//i, "LINE"],
+    [/TikTok|musical_ly|BytedanceWebview/i, "TikTok"],
+    [/Snapchat/i, "Snapchat"],
+    [/LinkedInApp/i, "LinkedIn"],
+  ];
+  for (const [re, name] of known) if (re.test(ua)) return name;
+  return null;
+}
+
+export function joinNames(a: string | null | undefined, b: string | null | undefined) {
+  if (a && b) return `${a} & ${b}`;
+  return a || b || "";
+}
 
 export function formatStamp(iso: string) {
   const d = new Date(iso);
@@ -92,7 +121,7 @@ export async function renderStripPng(left: string[], right: string[], stamp: str
   canvas.width = W;
   canvas.height = H;
   const ctx = canvas.getContext("2d")!;
-  ctx.fillStyle = "#fdfcfa";
+  ctx.fillStyle = "#fffaf2";
   ctx.fillRect(0, 0, W, H);
 
   // A distinct URL so Chrome doesn't reuse the non-CORS copy cached by the <img> tags.
@@ -107,12 +136,14 @@ export async function renderStripPng(left: string[], right: string[], stamp: str
   }
 
   await document.fonts.ready;
-  const mono = getComputedStyle(document.documentElement).getPropertyValue("--font-mono-face") || "monospace";
-  ctx.fillStyle = "#6f685e";
-  ctx.font = `500 30px ${mono}, ui-monospace, monospace`;
+  const face = getComputedStyle(document.documentElement).getPropertyValue("--font-jost") || "sans-serif";
+  ctx.fillStyle = "#7a3a44";
+  ctx.font = `600 28px ${face}, "Futura", sans-serif`;
   ctx.textAlign = "center";
   ctx.textBaseline = "middle";
-  ctx.fillText(stamp, W / 2, H - pad - footer / 2 + 18);
+  // letter-spaced caps, like the strip on screen
+  const text = stamp.toUpperCase().split("").join(String.fromCharCode(8202));
+  ctx.fillText(text, W / 2, H - pad - footer / 2 + 18);
 
   return new Promise((resolve, reject) =>
     canvas.toBlob((b) => (b ? resolve(b) : reject(new Error("Export failed"))), "image/png"),

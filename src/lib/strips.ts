@@ -9,9 +9,15 @@ export type Strip = {
   filter: StripFilter;
   hostFrames: string[];
   guestFrames: string[];
+  hostName: string | null;
+  hostNote: string | null;
+  guestName: string | null;
+  guestNote: string | null;
   createdAt: string;
   completedAt: string | null;
 };
+
+export type Particulars = { name: string | null; note: string | null };
 
 type StripRow = {
   id: string;
@@ -19,6 +25,10 @@ type StripRow = {
   filter: StripFilter;
   host_frames: string[];
   guest_frames: string[] | null;
+  host_name: string | null;
+  host_note: string | null;
+  guest_name: string | null;
+  guest_note: string | null;
   created_at: string;
   completed_at: string | null;
 };
@@ -52,6 +62,10 @@ function toStrip(row: StripRow): Strip {
     filter: row.filter,
     hostFrames: row.host_frames.map(publicUrl),
     guestFrames: (row.guest_frames ?? []).map(publicUrl),
+    hostName: row.host_name,
+    hostNote: row.host_note,
+    guestName: row.guest_name,
+    guestNote: row.guest_note,
     createdAt: row.created_at,
     completedAt: row.completed_at,
   };
@@ -84,6 +98,18 @@ export function parseFrames(input: unknown): Buffer[] {
   });
 }
 
+/** Optional first name (24) and one-line note (80), trimmed, control characters removed. */
+export function parseParticulars(input: { name?: unknown; note?: unknown }): Particulars {
+  const clean = (v: unknown, max: number) => {
+    if (typeof v !== "string") return null;
+    const t = v.replace(/\p{Cc}/gu, " ").replace(/\s+/g, " ").trim();
+    if (!t) return null;
+    if (t.length > max) throw new StripError(max === 24 ? "Names can be up to 24 characters" : "Notes can be up to 80 characters", 400);
+    return t;
+  };
+  return { name: clean(input.name, 24), note: clean(input.note, 80) };
+}
+
 async function uploadFrames(id: string, side: "host" | "guest", frames: Buffer[]) {
   const key = newFileKey();
   const paths = frames.map((_, i) => `${id}/${side}-${i + 1}-${key}.jpg`);
@@ -111,12 +137,12 @@ export async function getStrip(id: string): Promise<Strip | null> {
   return data ? toStrip(data) : null;
 }
 
-export async function createStrip(frames: Buffer[], filter: StripFilter): Promise<Strip> {
+export async function createStrip(frames: Buffer[], filter: StripFilter, who: Particulars): Promise<Strip> {
   const id = newStripId();
   const paths = await uploadFrames(id, "host", frames);
   const { data, error } = await db()
     .from("strips")
-    .insert({ id, filter, host_frames: paths, status: "waiting" })
+    .insert({ id, filter, host_frames: paths, status: "waiting", host_name: who.name, host_note: who.note })
     .select("*")
     .single<StripRow>();
   if (error || !data) {
@@ -126,7 +152,7 @@ export async function createStrip(frames: Buffer[], filter: StripFilter): Promis
   return toStrip(data);
 }
 
-export async function completeStrip(id: string, frames: Buffer[]): Promise<Strip> {
+export async function completeStrip(id: string, frames: Buffer[], who: Particulars): Promise<Strip> {
   const current = await getStrip(id);
   if (!current) throw new StripError("This strip does not exist", 404);
   if (current.status === "complete") throw new StripError("This strip is already printed", 409);
@@ -135,7 +161,13 @@ export async function completeStrip(id: string, frames: Buffer[]): Promise<Strip
   // Conditional update: only the first finisher wins if two people race.
   const { data, error } = await db()
     .from("strips")
-    .update({ guest_frames: paths, status: "complete", completed_at: new Date().toISOString() })
+    .update({
+      guest_frames: paths,
+      guest_name: who.name,
+      guest_note: who.note,
+      status: "complete",
+      completed_at: new Date().toISOString(),
+    })
     .eq("id", id)
     .eq("status", "waiting")
     .select("*");
