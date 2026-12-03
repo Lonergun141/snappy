@@ -83,7 +83,7 @@ function LinkChip() {
   const reduce = useReducedMotion();
   return (
     <div className="flex w-[78%] items-center gap-2 rounded-full bg-shell p-1.5 pl-5 shadow-[0_18px_36px_-18px_rgb(60_48_30/0.45)] ring-1 ring-line">
-      <span className="min-w-0 flex-1 truncate font-mono text-[13px] text-ink-2">snappy.vercel.app/s/k7m2xq9</span>
+      <span className="min-w-0 flex-1 truncate font-mono text-[13px] text-ink-2">snappy-jet-zeta.vercel.app/s/k7m2xq9</span>
       <motion.span
         className="relative grid h-9 w-[78px] place-items-center overflow-hidden rounded-full bg-ink text-[12px] font-medium text-shell"
         animate={reduce ? undefined : { backgroundColor: ["#1c1a17", "#1c1a17", "#e2412e", "#e2412e", "#1c1a17"] }}
